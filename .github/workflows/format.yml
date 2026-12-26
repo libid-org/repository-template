@@ -1,0 +1,33 @@
+name: Format
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # For `cargo fmt` only: rustfmt.toml sets options that stable rustfmt ignores. Dated, so that a change of the
+  # nightly's format turns no repository red overnight.
+  NIGHTLY: nightly-2026-08-10
+
+jobs:
+  # A repository without Rust passes. Where its Cargo.toml is not at the root, the check needs a `working-directory`.
+  rust:
+    name: Rust format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@7c8d7d138f5c09cef361f8214cf96882cd029cdb # nightly
+        if: hashFiles('**/Cargo.toml') != ''
+        with:
+          toolchain: ${{ env.NIGHTLY }}
+          components: rustfmt
+
+      - name: Rust is formatted by rustfmt.toml
+        if: hashFiles('**/Cargo.toml') != ''
+        run: cargo +"$NIGHTLY" fmt --all -- --check
